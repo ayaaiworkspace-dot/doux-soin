@@ -625,12 +625,21 @@ html.js:not(.ready) .rv{opacity:0}
   done();
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
   tl.fromTo(bgimg, { scale: 1.16, opacity: 0 }, { scale: 1.04, opacity: 1, duration: 3, ease: 'power2.out' })
-    .from('#bstage', { y: 40, opacity: 0, duration: 2.2 }, .4)
     .from('.fv .kicker', { y: 16, opacity: 0, letterSpacing: '.6em', duration: 1.6 }, .5)
     .from('.fv .split .ch', { y: 34, opacity: 0, filter: 'blur(10px)', duration: 1.4, stagger: .06 }, .7)
     .from('.fv .copy .rv:not(.kicker)', { y: 18, opacity: 0, duration: 1.2, stagger: .14 }, 1.6);
   gsap.to(bgimg, { yPercent: 8, ease: 'none', scrollTrigger: { trigger: '.fv', start: 'top top', end: 'bottom top', scrub: true } });
-  gsap.to('#bstage', { yPercent: -12, opacity: .2, ease: 'none', scrollTrigger: { trigger: '.fv', start: 'top top', end: 'bottom top', scrub: true } });
+  /* スクロールで瓶を薄くする（外枠だけ・戻れば必ず元の濃さに戻る） */
+  gsap.fromTo('#bstage', { yPercent: 0, opacity: 1 }, { yPercent: -12, opacity: .2, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.fv', start: 'top top', end: 'bottom top', scrub: true } });
+  /* 瓶の登場をくり返す（中の画像だけ）：出る → 7秒見せる → すっと消える → また出る。下から戻ったときも頭から */
+  const bimg = document.querySelector('#bwrap img');
+  const bloop = gsap.timeline({ repeat: -1, paused: true })
+    .fromTo(bimg, { y: 40, opacity: 0, scale: .97 }, { y: 0, opacity: 1, scale: 1, duration: 2.2, ease: 'expo.out' })
+    .to(bimg, { y: -12, opacity: 0, scale: .98, duration: 1, ease: 'power2.in' }, '+=7')
+    .to({}, { duration: .5 });
+  gsap.delayedCall(.4, () => bloop.play(0));
+  ScrollTrigger.create({ trigger: '.fv', start: 'top top', end: '55% top',
+    onLeave: () => bloop.pause(), onEnterBack: () => bloop.restart() });
   gsap.to('#aboutbg', { yPercent: 12, ease: 'none', scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'bottom top', scrub: true } });
   gsap.utils.toArray('.mask').forEach(m => {
     const img = m.querySelector(':scope > img');
